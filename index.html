@@ -140,9 +140,14 @@ function edit(){var c=cur(),n=document.getElementById('en').value.trim(),p=docum
   var old=c.phone;c.name=n;c.phone=p;c.id=p;S.id=p;
   if(p===old)put(c);else{var b=FB.F.writeBatch(FB.db);b.set(docRef(p),clean(c));b.delete(docRef(old));b.commit().catch(fail)}
   toast('Cambios guardados');render()}
-function del(){var c=cur();if(confirm('¿Eliminar a '+c.name+'? Se perderá su historial.')){FB.F.deleteDoc(docRef(c.phone)).catch(fail);go('admin')}}
-async function clearAll(){if(!DB.length)return;if(prompt('Escribe BORRAR para eliminar a las '+DB.length+' clientas. No se puede deshacer.')!=='BORRAR')return;
-  try{var a=DB.slice();for(var i=0;i<a.length;i+=400){var b=FB.F.writeBatch(FB.db);a.slice(i,i+400).forEach(function(c){b.delete(docRef(c.phone))});await b.commit()}toast('Lista vacía')}catch(e){fail(e)}}
+function ask(msg,label,typed,cb){var o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.4);display:grid;place-items:center;padding:20px;z-index:50';
+  o.innerHTML='<div class="panel" style="max-width:360px;width:100%;margin:0"><h3>Confirmar</h3><p style="margin:10px 0">'+esc(msg)+'</p>'+(typed?'<input id="askt" type="text" autocapitalize="characters" placeholder="BORRAR">':'')+'<div class="row" style="margin-top:14px"><button class="ghost" id="askn">Cancelar</button><button class="btn" id="asky">'+esc(label)+'</button></div></div>';
+  document.body.appendChild(o);
+  document.getElementById('askn').onclick=function(){o.remove()};
+  document.getElementById('asky').onclick=function(){if(typed&&document.getElementById('askt').value.trim().toUpperCase()!=='BORRAR')return;o.remove();cb()}}
+function del(){var c=cur();ask('¿Eliminar a '+c.name+'? Se perderá su historial.','Eliminar',false,function(){FB.F.deleteDoc(docRef(c.phone)).catch(fail);go('admin')})}
+function clearAll(){if(!DB.length)return;ask('Vas a eliminar a las '+DB.length+' clientas y no se puede deshacer. Escribe BORRAR para confirmar.','Eliminar todas',true,doClear)}
+async function doClear(){try{var a=DB.slice();for(var i=0;i<a.length;i+=400){var b=FB.F.writeBatch(FB.db);a.slice(i,i+400).forEach(function(c){b.delete(docRef(c.phone))});await b.commit()}toast('Lista vacía')}catch(e){fail(e)}}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function fmt(d){return d?new Date(d+'T00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'}):''}
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
